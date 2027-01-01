@@ -1,60 +1,60 @@
 "use strict";
 // Erzeugt von build.py aus src/core.js und src/job.js – nicht von Hand ändern.
 /* ================= KERN: Rechnen, Zeit, Daten (ohne Oberfläche) ================= */
-const VERSION = "2.2";
+const VERSION = "2.3";
 const MIN = 60000, HOUR = 3600000;
 
 // ---------- Pegel ----------
 // [id, BSH-Schnittstelle, Name, Region, PEGELONLINE-UUID, SKN über PNP (cm), MThw (cm ü. PNP), MTnw (cm ü. PNP)]
-// Kennwerte: BSH, Stand 2026. Sie werden bei jedem BSH-Abruf durch die aktuellen Werte ersetzt.
+// Kennwerte: BSH, Stand 2027 (abgerufen am 01.01.2027). Sie werden bei jedem BSH-Abruf durch die aktuellen Werte ersetzt.
 const GAUGE_ROWS = [
-  ["101P","borkum_fischerbalje","Borkum, Fischerbalje","Ems","8727ebfd-e2e1-43da-ab3d-fee48cff9acc",322,620,383],
-  ["796C","leyhoern_leybucht","Leyhörn, Leybucht","Ems",null,315,638,378],
-  ["802P","knock","Knock, Ems","Ems","438b565e-f293-43c8-8771-377e555ed5ec",285,655,347],
-  ["507P","emden_grosse_seeschleuse","Emden, Große Seeschleuse","Ems","edfdf747-be92-462f-87ed-53d228a33172",262,651,322],
-  ["111P","norderney_riffgat","Norderney, Riffgat","Ostfriesland","c0244c0e-6ae6-40cb-a967-4039b2a0ce7c",316,626,383],
-  ["781P","langeoog_hafeneinfahrt","Langeoog, Hafeneinfahrt","Ostfriesland","a0c1dcb6-7812-48e6-8c01-f7edad7a2caf",317,643,377],
-  ["782P","bensersiel","Bensersiel","Ostfriesland",null,305,647,370],
-  ["779P","spiekeroog","Spiekeroog","Ostfriesland","662c4b5e-0241-456d-ac7d-9f62fd95c0d1",314,653,379],
-  ["778P","harlesiel","Harlesiel, Hafen","Ostfriesland",null,299,650,388],
-  ["777P","wangerooge_hafen","Wangerooge, Hafen (West)","Ostfriesland","70039212-c8a8-43fc-82a5-150d95831772",297,653,372],
-  ["754P","wangerooge_nord","Wangerooge, Langes Riff (Nord)","Ostfriesland","c41d42b1-5b0d-47c9-ba53-d58d3d109b64",296,645,362],
-  ["756P","wangerooge_ost","Wangerooge, Ost","Ostfriesland","26656fda-cacf-4e92-9935-3ae6e717fe5b",288,648,354],
-  ["761P","schillig","Schillig","Jade","b1cda5a0-115f-4976-a0a6-9d427ff6dceb",266,663,340],
-  ["764B","hooksielplate","Hooksielplate","Jade","fac30fe9-a39c-445a-84de-637a199f1dfa",255,667,333],
-  ["768P","jade-weser-port","Jade-Weser-Port","Jade","33bdec83-6184-4ca5-a075-f44185aef302",256,673,322],
-  ["770P","wilhelmshaven_neuer_vorhafen_seeschleuse","Wilhelmshaven, Neuer Vorhafen","Jade","f77317d9-654f-4f51-925e-004c592049da",238,680,311],
-  ["512P","wilhelmshaven_alter_vorhafen","Wilhelmshaven, Alter Vorhafen","Jade","f85bd17b-06c7-49bd-8bfc-ee2bf3ffea99",240,691,313],
-  ["734P","alte_weser_leuchtturm","Alte Weser, Leuchtturm","Weser","c6772c3c-a6bb-4728-9250-a408ab3856bd",287,641,358],
-  ["737P","dwarsgat","Dwarsgat","Weser","ad3b53f8-8c1b-439f-a0df-9f24827026d5",256,662,328],
-  ["103P","bremerhaven_alter_leuchtturm","Bremerhaven, Alter Leuchtturm","Weser","d3f822a0-e201-4a61-8913-589c74818ae0",236,688,312],
-  ["677C","scharhoernriff_bake_a","Scharhörnriff, Bake A","Elbmündung","e8daa3e2-77d1-4cfa-9ac9-501e7b2b4b0a",296,652,359],
-  ["677P","scharhoern_bake_c","Scharhörn, Bake C","Elbmündung","f0197bcf-6846-4c0a-9659-0c2626a9bcf0",284,654,353],
-  ["506P","cuxhaven_steubenhoeft","Cuxhaven, Steubenhöft","Elbmündung","aad49293-242a-43ad-a8b1-e91d7792c4b2",302,656,366],
-  ["681P","otterndorf","Otterndorf","Elbmündung","5140295e-b93e-4081-a920-642d89c7ca8b",305,652,376],
-  ["504B","brunsbuettel_ost","Brunsbüttel","Elbmündung","d4f5f719-8c52-4f8d-945d-1c31404cc628",310,652,369],
-  ["509A","helgoland_binnenhafen","Helgoland, Binnenhafen","Helgoland","c0ec139b-13b4-4f86-bee3-06665ad81a40",320,619,385],
-  ["667B","meldorf_sperrwerk_aussenpegel","Meldorf, Sperrwerk","Dithmarschen",null,282,667,347],
-  ["505P","buesum_schleuse","Büsum","Dithmarschen","5287a3e1-c540-4ab1-b52e-880d124cbc43",280,661,348],
-  ["664P","eider-sperrwerk_aussenpegel","Eider-Sperrwerk, Außenpegel","Dithmarschen","04acd7e5-3cbc-4cdd-b4a9-f452e868f4d6",300,647,352],
-  ["645P","suederoogsand","Süderoogsand","Nordfriesland",null,285,636,351],
-  ["647A","pellworm_anleger","Pellworm, Anleger","Nordfriesland","2852b9ab-d30e-4d04-ae06-3e946f48a0b1",263,656,336],
-  ["642E","pellworm_hoogerfaehre","Pellworm, Hoogerfähre","Nordfriesland",null,288,648,383],
-  ["649P","strucklahnungshoern","Strucklahnungshörn, Nordstrand","Nordfriesland",null,260,664,334],
-  ["510P","husum_schleuse","Husum","Nordfriesland","e114aeec-c8d9-4d20-8fe1-8822058cb38b",254,672,324],
-  ["636F","hooge_anleger","Hooge, Anleger","Nordfriesland",null,289,645,359],
-  ["637A","der_strand_hamburger_hallig","Hamburger Hallig","Nordfriesland",null,262,658,323],
-  ["631P","wittduen_hafen","Wittdün, Amrum","Nordfriesland","9c4c11f2-0548-4555-beac-ecfd36f9bd74",300,630,366],
-  ["622P","amrum_odde","Amrum Odde","Nordfriesland",null,343,605,396],
+  ["101P","borkum_fischerbalje","Borkum, Fischerbalje","Ems","8727ebfd-e2e1-43da-ab3d-fee48cff9acc",322,621,384],
+  ["796C","leyhoern_leybucht","Leyhörn, Leybucht","Ems",null,315,640,378],
+  ["802P","knock","Knock, Ems","Ems","438b565e-f293-43c8-8771-377e555ed5ec",285,657,348],
+  ["507P","emden_grosse_seeschleuse","Emden, Große Seeschleuse","Ems","edfdf747-be92-462f-87ed-53d228a33172",262,652,323],
+  ["111P","norderney_riffgat","Norderney, Riffgat","Ostfriesland","c0244c0e-6ae6-40cb-a967-4039b2a0ce7c",316,627,384],
+  ["781P","langeoog_hafeneinfahrt","Langeoog, Hafeneinfahrt","Ostfriesland","a0c1dcb6-7812-48e6-8c01-f7edad7a2caf",317,644,379],
+  ["782P","bensersiel","Bensersiel","Ostfriesland",null,312,648,371],
+  ["779P","spiekeroog","Spiekeroog","Ostfriesland","662c4b5e-0241-456d-ac7d-9f62fd95c0d1",314,654,381],
+  ["778P","harlesiel","Harlesiel, Hafen","Ostfriesland",null,299,651,389],
+  ["777P","wangerooge_hafen","Wangerooge, Hafen (West)","Ostfriesland","70039212-c8a8-43fc-82a5-150d95831772",297,653,373],
+  ["754P","wangerooge_nord","Wangerooge, Langes Riff (Nord)","Ostfriesland","c41d42b1-5b0d-47c9-ba53-d58d3d109b64",296,646,364],
+  ["756P","wangerooge_ost","Wangerooge, Ost","Ostfriesland","26656fda-cacf-4e92-9935-3ae6e717fe5b",288,649,356],
+  ["761P","schillig","Schillig","Jade","b1cda5a0-115f-4976-a0a6-9d427ff6dceb",266,665,342],
+  ["764B","hooksielplate","Hooksielplate","Jade","fac30fe9-a39c-445a-84de-637a199f1dfa",255,668,334],
+  ["768P","jade-weser-port","Jade-Weser-Port","Jade","33bdec83-6184-4ca5-a075-f44185aef302",256,674,324],
+  ["770P","wilhelmshaven_neuer_vorhafen_seeschleuse","Wilhelmshaven, Neuer Vorhafen","Jade","f77317d9-654f-4f51-925e-004c592049da",238,681,313],
+  ["512P","wilhelmshaven_alter_vorhafen","Wilhelmshaven, Alter Vorhafen","Jade","f85bd17b-06c7-49bd-8bfc-ee2bf3ffea99",240,692,314],
+  ["734P","alte_weser_leuchtturm","Alte Weser, Leuchtturm","Weser","c6772c3c-a6bb-4728-9250-a408ab3856bd",287,642,360],
+  ["737P","dwarsgat","Dwarsgat","Weser","ad3b53f8-8c1b-439f-a0df-9f24827026d5",256,663,330],
+  ["103P","bremerhaven_alter_leuchtturm","Bremerhaven, Alter Leuchtturm","Weser","d3f822a0-e201-4a61-8913-589c74818ae0",236,690,314],
+  ["677C","scharhoernriff_bake_a","Scharhörnriff, Bake A","Elbmündung","e8daa3e2-77d1-4cfa-9ac9-501e7b2b4b0a",296,654,361],
+  ["677P","scharhoern_bake_c","Scharhörn, Bake C","Elbmündung","f0197bcf-6846-4c0a-9659-0c2626a9bcf0",284,655,355],
+  ["506P","cuxhaven_steubenhoeft","Cuxhaven, Steubenhöft","Elbmündung","aad49293-242a-43ad-a8b1-e91d7792c4b2",302,658,367],
+  ["681P","otterndorf","Otterndorf","Elbmündung","5140295e-b93e-4081-a920-642d89c7ca8b",305,654,377],
+  ["504B","brunsbuettel_ost","Brunsbüttel","Elbmündung","d4f5f719-8c52-4f8d-945d-1c31404cc628",310,653,369],
+  ["509A","helgoland_binnenhafen","Helgoland, Binnenhafen","Helgoland","c0ec139b-13b4-4f86-bee3-06665ad81a40",320,620,386],
+  ["667B","meldorf_sperrwerk_aussenpegel","Meldorf, Sperrwerk","Dithmarschen",null,282,668,346],
+  ["505P","buesum_schleuse","Büsum","Dithmarschen","5287a3e1-c540-4ab1-b52e-880d124cbc43",280,664,351],
+  ["664P","eider-sperrwerk_aussenpegel","Eider-Sperrwerk, Außenpegel","Dithmarschen","04acd7e5-3cbc-4cdd-b4a9-f452e868f4d6",300,650,352],
+  ["645P","suederoogsand","Süderoogsand","Nordfriesland",null,285,638,353],
+  ["647A","pellworm_anleger","Pellworm, Anleger","Nordfriesland","2852b9ab-d30e-4d04-ae06-3e946f48a0b1",263,658,338],
+  ["642E","pellworm_hoogerfaehre","Pellworm, Hoogerfähre","Nordfriesland",null,288,651,386],
+  ["649P","strucklahnungshoern","Strucklahnungshörn, Nordstrand","Nordfriesland",null,260,666,336],
+  ["510P","husum_schleuse","Husum","Nordfriesland","e114aeec-c8d9-4d20-8fe1-8822058cb38b",254,674,326],
+  ["636F","hooge_anleger","Hooge, Anleger","Nordfriesland",null,289,647,362],
+  ["637A","der_strand_hamburger_hallig","Hamburger Hallig","Nordfriesland",null,262,659,325],
+  ["631P","wittduen_hafen","Wittdün, Amrum","Nordfriesland","9c4c11f2-0548-4555-beac-ecfd36f9bd74",300,632,369],
+  ["622P","amrum_odde","Amrum Odde","Nordfriesland",null,343,601,392],
   ["632P","wyk","Wyk, Föhr","Nordfriesland",null,288,645,358],
-  ["638P","schluettsiel","Schlüttsiel","Nordfriesland",null,273,666,350],
+  ["638P","schluettsiel","Schlüttsiel","Nordfriesland",null,273,668,352],
   ["635P","dagebuell","Dagebüll","Nordfriesland","6233e901-2600-4b54-ae06-7b987934e99e",273,643,343],
-  ["629B","foehrer_ley_nord","Föhrer Ley, Nord","Nordfriesland",null,326,629,387],
-  ["628A","osterley","Osterley","Nordfriesland",null,325,632,381],
-  ["624P","hoernum_hafen","Hörnum, Sylt","Nordfriesland","733755fd-628f-4130-a694-aaba340531ba",343,606,403],
-  ["620P","westerland","Westerland, Sylt","Nordfriesland",null,351,594,413],
-  ["618P","munkmarsch","Munkmarsch, Sylt","Nordfriesland",null,356,596,422],
-  ["617P","list_hafen","List, Sylt","Nordfriesland","5e92d73f-e4ea-42c1-9f98-91536c17cdff",355,592,415],
+  ["629B","foehrer_ley_nord","Föhrer Ley, Nord","Nordfriesland",null,326,630,389],
+  ["628A","osterley","Osterley","Nordfriesland",null,325,633,383],
+  ["624P","hoernum_hafen","Hörnum, Sylt","Nordfriesland","733755fd-628f-4130-a694-aaba340531ba",343,608,405],
+  ["620P","westerland","Westerland, Sylt","Nordfriesland",null,351,596,415],
+  ["618P","munkmarsch","Munkmarsch, Sylt","Nordfriesland",null,356,597,422],
+  ["617P","list_hafen","List, Sylt","Nordfriesland","5e92d73f-e4ea-42c1-9f98-91536c17cdff",355,593,416],
 ];
 // Bezugsorte ohne BSH-Höhenvorausberechnung: nur eigene Eingabe, kein Live-Pegel.
 // [id, Name, MThw (m ü. SKN), MTnw (m ü. SKN), geschätzt?]
@@ -355,6 +355,38 @@ function nowInfo(res, now, off) {
   const o = {lvl, depth:lvl - res.sill, clr:lvl - res.sill - res.draft, ok:lvl >= res.req, until:null, next:null, cut:false};
   if (o.ok && wins.length && wins[0].a <= now + MIN) { o.until = wins[0].b; o.cut = !!(wins[0].cutB || wins[0].beyond); }
   else { const w = wins.find(x => x.a > now); if (w) { o.next = w.a; o.nextEnd = w.b; } }
+  return o;
+}
+
+// Lage an der Stelle für die Instrumentenansicht. st = Messwert (liveState) oder null; gemessen wird nur mit frischem, plausiblem Wert.
+// Ergebnis: src "live" | "calc" | null, state "frei" | "knapp" (schwimmt, aber unter der Marge) | "flach" | "trocken"
+function instState(res, st, now) {
+  const o = {src:null, state:null, lvl:NaN, depth:NaN, clr:NaN, miss:NaN, trend:null, diff:null, until:null, cut:false, next:null, ext:null};
+  if (!res || !isFinite(res.sill) || !isFinite(res.req)) return o;
+  const live = !!(st && !st.bad && st.fresh);
+  let n = null;
+  if (live) {
+    o.src = "live"; o.lvl = st.lvl; o.trend = st.trend;
+    if (res.ev) {
+      const pr = levelAt(res.ev, st.t + (res.lag || 0) * MIN);
+      if (isFinite(pr)) { o.diff = st.lvl - pr; n = nowInfo(res, now, o.diff); }
+    }
+  } else if (res.ev) {
+    n = nowInfo(res, now, 0);
+    if (n) {
+      o.src = "calc"; o.lvl = n.lvl;
+      const b = levelAt(res.ev, now - 30 * MIN);
+      if (isFinite(b)) o.trend = (n.lvl - b) * 200;
+    }
+  }
+  if (!o.src) return o;
+  o.depth = o.lvl - res.sill; o.clr = o.depth - res.draft; o.miss = res.req - o.lvl;
+  o.state = o.depth <= 0 ? "trocken" : o.clr <= 0 ? "flach" : o.lvl < res.req ? "knapp" : "frei";
+  if (n) {
+    if (o.state === "frei" && n.until != null) { o.until = n.until; o.cut = n.cut; }
+    else if (o.state !== "frei") { if (n.next != null) o.next = n.next; else if (n.ok && n.until != null) { /* Rundung an der Grenze */ } }
+  }
+  if (res.ev) { const e = res.ev.find(x => x.t > now); if (e) o.ext = {t:e.t, h:e.h, k:e.k}; }
   return o;
 }
 

@@ -187,6 +187,65 @@ nav.tabs button[aria-current="page"] span{text-decoration:underline;text-underli
 #toast .t button{background:none;border:1.5px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;font-weight:600;cursor:pointer;white-space:nowrap}
 @media (max-width:420px){ .win{font-size:26px} .big{font-size:40px} h1{font-size:25px} }
 @media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto !important;transition:none !important} }
+
+/* ---------- Instrument ---------- */
+html.inst-on,html.inst-on body{overflow:hidden}
+#inst{position:fixed;inset:0;z-index:60;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;gap:8px;overflow:hidden;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 12px)}
+#inst[hidden]{display:none}
+.i-top{display:flex;align-items:center;gap:8px;flex:none}
+.i-name{flex:1;min-width:0;font:700 clamp(17px,4.8vmin,28px)/1.1 var(--cond);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-name small{display:block;font:500 .6em/1.25 system-ui,sans-serif;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.i-clock{font:700 clamp(20px,6vmin,34px)/1 var(--mono);font-variant-numeric:tabular-nums;flex:none}
+.i-btn{flex:none;width:46px;height:46px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;padding:0}
+.i-btn[hidden]{display:none}
+.i-btn svg{width:22px;height:22px;display:block;margin:auto}
+#instBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px}
+.i-head{display:flex;flex-direction:column;gap:5px;min-width:0}
+.i-state{border-radius:10px;padding:.22em .5em;color:#fff;font:800 clamp(28px,10vmin,70px)/1.05 var(--cond);letter-spacing:.05em;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.i-state.frei{background:#1B7339}.i-state.knapp{background:#A35F00}.i-state.flach,.i-state.trocken{background:#B3261E}.i-state.leer{background:var(--muted)}
+.i-state.calc{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.22) 0 10px,transparent 10px 20px)}
+.i-calc{border-radius:8px;padding:.45em .6em;background:#111;color:#FFD84A;font:800 clamp(12px,3.5vmin,19px)/1.15 system-ui,sans-serif;letter-spacing:.05em;text-align:center}
+:root[data-theme="dark"] .i-calc{background:#FFD84A;color:#111}
+.i-main{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;min-width:0;text-align:center}
+.i-num{font:800 clamp(84px,min(38vw,25vh),320px)/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
+.i-num small{font-size:.3em;font-weight:700;margin-left:.14em}
+.i-num.calc{color:transparent;-webkit-text-stroke:.022em var(--ink)}
+.i-num.calc small{color:var(--ink);-webkit-text-stroke:0}
+.i-cap{font:600 clamp(15px,4.4vmin,28px)/1.2 system-ui,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:.5em}
+.i-sub{font:700 clamp(21px,6.6vmin,46px)/1.15 var(--cond);margin-top:.25em}
+.i-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.i-tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 4px 7px;text-align:center;min-width:0}
+.i-tile b{display:block;font:800 clamp(24px,8vmin,52px)/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
+.i-tile span{display:block;margin-top:3px;font:600 clamp(10px,2.7vmin,15px)/1.2 system-ui,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.i-foot{font:500 clamp(13px,3.5vmin,19px)/1.35 system-ui,sans-serif;color:var(--muted);text-align:center}
+.i-foot strong{color:var(--ink)}
+.i-foot .i-old{color:var(--warn);font-weight:700}
+.i-wl{flex:none;font:500 12px/1.3 system-ui,sans-serif;color:var(--muted);text-align:center;min-height:1em}
+.i-wl.warn{color:var(--warn);font-weight:600}
+@media (orientation:landscape){
+  #instBody{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"state state" "main tiles" "main foot"}
+  .i-head{grid-area:state}
+  .i-state{font-size:clamp(20px,8vh,54px)}
+  .i-main{grid-area:main}
+  .i-num{font-size:clamp(70px,min(20vw,44vh),300px)}
+  .i-sub{font-size:clamp(18px,6.4vh,40px)}
+  .i-cap{font-size:clamp(12px,3.8vh,22px);margin-top:.25em}
+  .i-tiles{grid-area:tiles;grid-template-columns:minmax(0,1fr);align-content:center;gap:6px}
+  .i-tile{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 12px;text-align:left}
+  .i-tile b{font-size:clamp(22px,9vh,46px)}
+  .i-tile span{margin:0;text-align:right;font-size:clamp(10px,3.2vh,15px)}
+  .i-foot{grid-area:foot;font-size:clamp(11px,3.4vh,16px);line-height:1.3}
+  .i-calc{padding:.3em .6em}
+}
+@media (orientation:landscape) and (max-height:430px){
+  #inst{gap:5px}
+  #instBody{gap:5px}
+  .i-need{display:none}
+  .i-btn{width:42px;height:40px}
+  .i-tile{padding:3px 12px}
+  .i-sub{margin-top:.1em}
+}
 </style>
 </head>
 <body>
@@ -266,7 +325,8 @@ nav.tabs button[aria-current="page"] span{text-decoration:underline;text-underli
     <label class="lbl" for="selLive">Pegel</label>
     <select id="selLive" data-bind="liveGauge"></select>
     <div id="lMain"></div>
-    <div class="row"><button type="button" class="btn" data-act="live-refresh">Aktualisieren</button></div>
+    <div class="row"><button type="button" class="btn" data-act="live-refresh">Aktualisieren</button><button type="button" class="btn pri" data-act="inst-on">Instrument</button></div>
+    <p class="hint">„Instrument“ zeigt die Lage an der gewählten Stelle groß und hält den Bildschirm an – für das Handy in der Halterung.</p>
   </div>
   <div class="card" id="lSpotCard" hidden>
     <h2 id="lSpotH"></h2>
@@ -391,6 +451,7 @@ Do., 12.11.2026  01:15  3,76  HW
         <p><strong>Unterwegs</strong></p>
         <ul>
           <li><strong>Live</strong> zeigt den gemessenen Pegel, die Tendenz und was das für die Stelle jetzt bedeutet. Das braucht Netz.</li>
+          <li><strong>Instrument</strong> (im Reiter Live) zeigt dasselbe groß für die Halterung: Wasser unter dem Kiel an der Stelle, wie lange noch, Tendenz und Pegel. Der Bildschirm bleibt an, solange die Ansicht offen ist. Der Pegel meldet mit einigen Minuten Verzug; das Alter des Messwerts steht unten. Fehlt ein aktueller Messwert, erscheinen die Ziffern nur als Umriss mit dem Vermerk „nur gerechnet“.</li>
           <li><strong>Peilung festhalten:</strong> Über dem Wattenhoch die Echolot-Anzeige eintragen. Aus Messwert und Wassertiefe errechnet die App die Höhe des Grundes. Mehrere Peilungen zeigen über ihre Streuung, wie gut die Stelle dem Pegel folgt.</li>
         </ul>
         <p><strong>Bezugspegel:</strong> Maßgeblich ist der Pegel hinter dem Watt, nicht der seeseitige. Am Wattenhoch tritt das Hochwasser am spätesten ein.</p>
@@ -428,6 +489,19 @@ Do., 12.11.2026  01:15  3,76  HW
 
 </main>
 
+<div id="inst" role="dialog" aria-label="Instrument" hidden>
+  <div class="i-top">
+    <button type="button" class="i-btn" data-act="inst-spot" data-dir="-1" aria-label="Vorige Stelle" hidden>‹</button>
+    <div class="i-name" id="instName"></div>
+    <button type="button" class="i-btn" data-act="inst-spot" data-dir="1" aria-label="Nächste Stelle" hidden>›</button>
+    <div class="i-clock" id="instClock"></div>
+    <button type="button" class="i-btn" data-act="inst-theme" aria-label="Hell oder dunkel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <button type="button" class="i-btn" data-act="inst-off" aria-label="Instrument schließen">✕</button>
+  </div>
+  <div id="instBody"></div>
+  <div id="instWl" class="i-wl"></div>
+</div>
+
 <nav class="tabs" aria-label="Bereiche"><div class="in">
   <button type="button" data-act="tab" data-tab="fenster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 16c3 0 3.5-9 7-9s3.5 9 7 9 3.5-5 6-5"/><path d="M2 20h20" stroke-dasharray="2 3"/></svg><span>Fenster</span></button>
   <button type="button" data-act="tab" data-tab="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.4 10.4 0 0 0 0 14.8M19.4 4.6a10.4 10.4 0 0 1 0 14.8"/></svg><span>Live</span></button>
@@ -442,60 +516,60 @@ Do., 12.11.2026  01:15  3,76  HW
 "use strict";
 (function () {
 /* ================= KERN: Rechnen, Zeit, Daten (ohne Oberfläche) ================= */
-const VERSION = "2.2";
+const VERSION = "2.3";
 const MIN = 60000, HOUR = 3600000;
 
 // ---------- Pegel ----------
 // [id, BSH-Schnittstelle, Name, Region, PEGELONLINE-UUID, SKN über PNP (cm), MThw (cm ü. PNP), MTnw (cm ü. PNP)]
-// Kennwerte: BSH, Stand 2026. Sie werden bei jedem BSH-Abruf durch die aktuellen Werte ersetzt.
+// Kennwerte: BSH, Stand 2027 (abgerufen am 01.01.2027). Sie werden bei jedem BSH-Abruf durch die aktuellen Werte ersetzt.
 const GAUGE_ROWS = [
-  ["101P","borkum_fischerbalje","Borkum, Fischerbalje","Ems","8727ebfd-e2e1-43da-ab3d-fee48cff9acc",322,620,383],
-  ["796C","leyhoern_leybucht","Leyhörn, Leybucht","Ems",null,315,638,378],
-  ["802P","knock","Knock, Ems","Ems","438b565e-f293-43c8-8771-377e555ed5ec",285,655,347],
-  ["507P","emden_grosse_seeschleuse","Emden, Große Seeschleuse","Ems","edfdf747-be92-462f-87ed-53d228a33172",262,651,322],
-  ["111P","norderney_riffgat","Norderney, Riffgat","Ostfriesland","c0244c0e-6ae6-40cb-a967-4039b2a0ce7c",316,626,383],
-  ["781P","langeoog_hafeneinfahrt","Langeoog, Hafeneinfahrt","Ostfriesland","a0c1dcb6-7812-48e6-8c01-f7edad7a2caf",317,643,377],
-  ["782P","bensersiel","Bensersiel","Ostfriesland",null,305,647,370],
-  ["779P","spiekeroog","Spiekeroog","Ostfriesland","662c4b5e-0241-456d-ac7d-9f62fd95c0d1",314,653,379],
-  ["778P","harlesiel","Harlesiel, Hafen","Ostfriesland",null,299,650,388],
-  ["777P","wangerooge_hafen","Wangerooge, Hafen (West)","Ostfriesland","70039212-c8a8-43fc-82a5-150d95831772",297,653,372],
-  ["754P","wangerooge_nord","Wangerooge, Langes Riff (Nord)","Ostfriesland","c41d42b1-5b0d-47c9-ba53-d58d3d109b64",296,645,362],
-  ["756P","wangerooge_ost","Wangerooge, Ost","Ostfriesland","26656fda-cacf-4e92-9935-3ae6e717fe5b",288,648,354],
-  ["761P","schillig","Schillig","Jade","b1cda5a0-115f-4976-a0a6-9d427ff6dceb",266,663,340],
-  ["764B","hooksielplate","Hooksielplate","Jade","fac30fe9-a39c-445a-84de-637a199f1dfa",255,667,333],
-  ["768P","jade-weser-port","Jade-Weser-Port","Jade","33bdec83-6184-4ca5-a075-f44185aef302",256,673,322],
-  ["770P","wilhelmshaven_neuer_vorhafen_seeschleuse","Wilhelmshaven, Neuer Vorhafen","Jade","f77317d9-654f-4f51-925e-004c592049da",238,680,311],
-  ["512P","wilhelmshaven_alter_vorhafen","Wilhelmshaven, Alter Vorhafen","Jade","f85bd17b-06c7-49bd-8bfc-ee2bf3ffea99",240,691,313],
-  ["734P","alte_weser_leuchtturm","Alte Weser, Leuchtturm","Weser","c6772c3c-a6bb-4728-9250-a408ab3856bd",287,641,358],
-  ["737P","dwarsgat","Dwarsgat","Weser","ad3b53f8-8c1b-439f-a0df-9f24827026d5",256,662,328],
-  ["103P","bremerhaven_alter_leuchtturm","Bremerhaven, Alter Leuchtturm","Weser","d3f822a0-e201-4a61-8913-589c74818ae0",236,688,312],
-  ["677C","scharhoernriff_bake_a","Scharhörnriff, Bake A","Elbmündung","e8daa3e2-77d1-4cfa-9ac9-501e7b2b4b0a",296,652,359],
-  ["677P","scharhoern_bake_c","Scharhörn, Bake C","Elbmündung","f0197bcf-6846-4c0a-9659-0c2626a9bcf0",284,654,353],
-  ["506P","cuxhaven_steubenhoeft","Cuxhaven, Steubenhöft","Elbmündung","aad49293-242a-43ad-a8b1-e91d7792c4b2",302,656,366],
-  ["681P","otterndorf","Otterndorf","Elbmündung","5140295e-b93e-4081-a920-642d89c7ca8b",305,652,376],
-  ["504B","brunsbuettel_ost","Brunsbüttel","Elbmündung","d4f5f719-8c52-4f8d-945d-1c31404cc628",310,652,369],
-  ["509A","helgoland_binnenhafen","Helgoland, Binnenhafen","Helgoland","c0ec139b-13b4-4f86-bee3-06665ad81a40",320,619,385],
-  ["667B","meldorf_sperrwerk_aussenpegel","Meldorf, Sperrwerk","Dithmarschen",null,282,667,347],
-  ["505P","buesum_schleuse","Büsum","Dithmarschen","5287a3e1-c540-4ab1-b52e-880d124cbc43",280,661,348],
-  ["664P","eider-sperrwerk_aussenpegel","Eider-Sperrwerk, Außenpegel","Dithmarschen","04acd7e5-3cbc-4cdd-b4a9-f452e868f4d6",300,647,352],
-  ["645P","suederoogsand","Süderoogsand","Nordfriesland",null,285,636,351],
-  ["647A","pellworm_anleger","Pellworm, Anleger","Nordfriesland","2852b9ab-d30e-4d04-ae06-3e946f48a0b1",263,656,336],
-  ["642E","pellworm_hoogerfaehre","Pellworm, Hoogerfähre","Nordfriesland",null,288,648,383],
-  ["649P","strucklahnungshoern","Strucklahnungshörn, Nordstrand","Nordfriesland",null,260,664,334],
-  ["510P","husum_schleuse","Husum","Nordfriesland","e114aeec-c8d9-4d20-8fe1-8822058cb38b",254,672,324],
-  ["636F","hooge_anleger","Hooge, Anleger","Nordfriesland",null,289,645,359],
-  ["637A","der_strand_hamburger_hallig","Hamburger Hallig","Nordfriesland",null,262,658,323],
-  ["631P","wittduen_hafen","Wittdün, Amrum","Nordfriesland","9c4c11f2-0548-4555-beac-ecfd36f9bd74",300,630,366],
-  ["622P","amrum_odde","Amrum Odde","Nordfriesland",null,343,605,396],
+  ["101P","borkum_fischerbalje","Borkum, Fischerbalje","Ems","8727ebfd-e2e1-43da-ab3d-fee48cff9acc",322,621,384],
+  ["796C","leyhoern_leybucht","Leyhörn, Leybucht","Ems",null,315,640,378],
+  ["802P","knock","Knock, Ems","Ems","438b565e-f293-43c8-8771-377e555ed5ec",285,657,348],
+  ["507P","emden_grosse_seeschleuse","Emden, Große Seeschleuse","Ems","edfdf747-be92-462f-87ed-53d228a33172",262,652,323],
+  ["111P","norderney_riffgat","Norderney, Riffgat","Ostfriesland","c0244c0e-6ae6-40cb-a967-4039b2a0ce7c",316,627,384],
+  ["781P","langeoog_hafeneinfahrt","Langeoog, Hafeneinfahrt","Ostfriesland","a0c1dcb6-7812-48e6-8c01-f7edad7a2caf",317,644,379],
+  ["782P","bensersiel","Bensersiel","Ostfriesland",null,312,648,371],
+  ["779P","spiekeroog","Spiekeroog","Ostfriesland","662c4b5e-0241-456d-ac7d-9f62fd95c0d1",314,654,381],
+  ["778P","harlesiel","Harlesiel, Hafen","Ostfriesland",null,299,651,389],
+  ["777P","wangerooge_hafen","Wangerooge, Hafen (West)","Ostfriesland","70039212-c8a8-43fc-82a5-150d95831772",297,653,373],
+  ["754P","wangerooge_nord","Wangerooge, Langes Riff (Nord)","Ostfriesland","c41d42b1-5b0d-47c9-ba53-d58d3d109b64",296,646,364],
+  ["756P","wangerooge_ost","Wangerooge, Ost","Ostfriesland","26656fda-cacf-4e92-9935-3ae6e717fe5b",288,649,356],
+  ["761P","schillig","Schillig","Jade","b1cda5a0-115f-4976-a0a6-9d427ff6dceb",266,665,342],
+  ["764B","hooksielplate","Hooksielplate","Jade","fac30fe9-a39c-445a-84de-637a199f1dfa",255,668,334],
+  ["768P","jade-weser-port","Jade-Weser-Port","Jade","33bdec83-6184-4ca5-a075-f44185aef302",256,674,324],
+  ["770P","wilhelmshaven_neuer_vorhafen_seeschleuse","Wilhelmshaven, Neuer Vorhafen","Jade","f77317d9-654f-4f51-925e-004c592049da",238,681,313],
+  ["512P","wilhelmshaven_alter_vorhafen","Wilhelmshaven, Alter Vorhafen","Jade","f85bd17b-06c7-49bd-8bfc-ee2bf3ffea99",240,692,314],
+  ["734P","alte_weser_leuchtturm","Alte Weser, Leuchtturm","Weser","c6772c3c-a6bb-4728-9250-a408ab3856bd",287,642,360],
+  ["737P","dwarsgat","Dwarsgat","Weser","ad3b53f8-8c1b-439f-a0df-9f24827026d5",256,663,330],
+  ["103P","bremerhaven_alter_leuchtturm","Bremerhaven, Alter Leuchtturm","Weser","d3f822a0-e201-4a61-8913-589c74818ae0",236,690,314],
+  ["677C","scharhoernriff_bake_a","Scharhörnriff, Bake A","Elbmündung","e8daa3e2-77d1-4cfa-9ac9-501e7b2b4b0a",296,654,361],
+  ["677P","scharhoern_bake_c","Scharhörn, Bake C","Elbmündung","f0197bcf-6846-4c0a-9659-0c2626a9bcf0",284,655,355],
+  ["506P","cuxhaven_steubenhoeft","Cuxhaven, Steubenhöft","Elbmündung","aad49293-242a-43ad-a8b1-e91d7792c4b2",302,658,367],
+  ["681P","otterndorf","Otterndorf","Elbmündung","5140295e-b93e-4081-a920-642d89c7ca8b",305,654,377],
+  ["504B","brunsbuettel_ost","Brunsbüttel","Elbmündung","d4f5f719-8c52-4f8d-945d-1c31404cc628",310,653,369],
+  ["509A","helgoland_binnenhafen","Helgoland, Binnenhafen","Helgoland","c0ec139b-13b4-4f86-bee3-06665ad81a40",320,620,386],
+  ["667B","meldorf_sperrwerk_aussenpegel","Meldorf, Sperrwerk","Dithmarschen",null,282,668,346],
+  ["505P","buesum_schleuse","Büsum","Dithmarschen","5287a3e1-c540-4ab1-b52e-880d124cbc43",280,664,351],
+  ["664P","eider-sperrwerk_aussenpegel","Eider-Sperrwerk, Außenpegel","Dithmarschen","04acd7e5-3cbc-4cdd-b4a9-f452e868f4d6",300,650,352],
+  ["645P","suederoogsand","Süderoogsand","Nordfriesland",null,285,638,353],
+  ["647A","pellworm_anleger","Pellworm, Anleger","Nordfriesland","2852b9ab-d30e-4d04-ae06-3e946f48a0b1",263,658,338],
+  ["642E","pellworm_hoogerfaehre","Pellworm, Hoogerfähre","Nordfriesland",null,288,651,386],
+  ["649P","strucklahnungshoern","Strucklahnungshörn, Nordstrand","Nordfriesland",null,260,666,336],
+  ["510P","husum_schleuse","Husum","Nordfriesland","e114aeec-c8d9-4d20-8fe1-8822058cb38b",254,674,326],
+  ["636F","hooge_anleger","Hooge, Anleger","Nordfriesland",null,289,647,362],
+  ["637A","der_strand_hamburger_hallig","Hamburger Hallig","Nordfriesland",null,262,659,325],
+  ["631P","wittduen_hafen","Wittdün, Amrum","Nordfriesland","9c4c11f2-0548-4555-beac-ecfd36f9bd74",300,632,369],
+  ["622P","amrum_odde","Amrum Odde","Nordfriesland",null,343,601,392],
   ["632P","wyk","Wyk, Föhr","Nordfriesland",null,288,645,358],
-  ["638P","schluettsiel","Schlüttsiel","Nordfriesland",null,273,666,350],
+  ["638P","schluettsiel","Schlüttsiel","Nordfriesland",null,273,668,352],
   ["635P","dagebuell","Dagebüll","Nordfriesland","6233e901-2600-4b54-ae06-7b987934e99e",273,643,343],
-  ["629B","foehrer_ley_nord","Föhrer Ley, Nord","Nordfriesland",null,326,629,387],
-  ["628A","osterley","Osterley","Nordfriesland",null,325,632,381],
-  ["624P","hoernum_hafen","Hörnum, Sylt","Nordfriesland","733755fd-628f-4130-a694-aaba340531ba",343,606,403],
-  ["620P","westerland","Westerland, Sylt","Nordfriesland",null,351,594,413],
-  ["618P","munkmarsch","Munkmarsch, Sylt","Nordfriesland",null,356,596,422],
-  ["617P","list_hafen","List, Sylt","Nordfriesland","5e92d73f-e4ea-42c1-9f98-91536c17cdff",355,592,415],
+  ["629B","foehrer_ley_nord","Föhrer Ley, Nord","Nordfriesland",null,326,630,389],
+  ["628A","osterley","Osterley","Nordfriesland",null,325,633,383],
+  ["624P","hoernum_hafen","Hörnum, Sylt","Nordfriesland","733755fd-628f-4130-a694-aaba340531ba",343,608,405],
+  ["620P","westerland","Westerland, Sylt","Nordfriesland",null,351,596,415],
+  ["618P","munkmarsch","Munkmarsch, Sylt","Nordfriesland",null,356,597,422],
+  ["617P","list_hafen","List, Sylt","Nordfriesland","5e92d73f-e4ea-42c1-9f98-91536c17cdff",355,593,416],
 ];
 // Bezugsorte ohne BSH-Höhenvorausberechnung: nur eigene Eingabe, kein Live-Pegel.
 // [id, Name, MThw (m ü. SKN), MTnw (m ü. SKN), geschätzt?]
@@ -796,6 +870,38 @@ function nowInfo(res, now, off) {
   const o = {lvl, depth:lvl - res.sill, clr:lvl - res.sill - res.draft, ok:lvl >= res.req, until:null, next:null, cut:false};
   if (o.ok && wins.length && wins[0].a <= now + MIN) { o.until = wins[0].b; o.cut = !!(wins[0].cutB || wins[0].beyond); }
   else { const w = wins.find(x => x.a > now); if (w) { o.next = w.a; o.nextEnd = w.b; } }
+  return o;
+}
+
+// Lage an der Stelle für die Instrumentenansicht. st = Messwert (liveState) oder null; gemessen wird nur mit frischem, plausiblem Wert.
+// Ergebnis: src "live" | "calc" | null, state "frei" | "knapp" (schwimmt, aber unter der Marge) | "flach" | "trocken"
+function instState(res, st, now) {
+  const o = {src:null, state:null, lvl:NaN, depth:NaN, clr:NaN, miss:NaN, trend:null, diff:null, until:null, cut:false, next:null, ext:null};
+  if (!res || !isFinite(res.sill) || !isFinite(res.req)) return o;
+  const live = !!(st && !st.bad && st.fresh);
+  let n = null;
+  if (live) {
+    o.src = "live"; o.lvl = st.lvl; o.trend = st.trend;
+    if (res.ev) {
+      const pr = levelAt(res.ev, st.t + (res.lag || 0) * MIN);
+      if (isFinite(pr)) { o.diff = st.lvl - pr; n = nowInfo(res, now, o.diff); }
+    }
+  } else if (res.ev) {
+    n = nowInfo(res, now, 0);
+    if (n) {
+      o.src = "calc"; o.lvl = n.lvl;
+      const b = levelAt(res.ev, now - 30 * MIN);
+      if (isFinite(b)) o.trend = (n.lvl - b) * 200;
+    }
+  }
+  if (!o.src) return o;
+  o.depth = o.lvl - res.sill; o.clr = o.depth - res.draft; o.miss = res.req - o.lvl;
+  o.state = o.depth <= 0 ? "trocken" : o.clr <= 0 ? "flach" : o.lvl < res.req ? "knapp" : "frei";
+  if (n) {
+    if (o.state === "frei" && n.until != null) { o.until = n.until; o.cut = n.cut; }
+    else if (o.state !== "frei") { if (n.next != null) o.next = n.next; else if (n.ok && n.until != null) { /* Rundung an der Grenze */ } }
+  }
+  if (res.ev) { const e = res.ev.find(x => x.t > now); if (e) o.ext = {t:e.t, h:e.h, k:e.k}; }
   return o;
 }
 
@@ -1320,6 +1426,7 @@ function render() {
 // aktualisiert nur die Ausgaben, damit Eingabefelder beim Tippen stehen bleiben
 function refresh() {
   $("net").hidden = navigator.onLine !== false;
+  if (INST.on) { updateInst(); return; }
   if (S.tab === "fenster") updateFenster();
   else if (S.tab === "live") updateLive();
   else if (S.tab === "stellen") { if (S.edit && spotById(S.edit)) updateSpotEdit(); else renderSpotList(); }
@@ -1658,6 +1765,104 @@ function updateLive() {
   $("lChart").innerHTML = ch;
   $("lLegReq").hidden = !(own && res && isFinite(res.sill));
   $("lPeilCard").hidden = !(own && usable);
+}
+
+// ---------- Instrument: die Lage an der Stelle groß und dauerhaft, für das Handy in der Halterung ----------
+const INST = {on:false, lock:null, wl:"", timer:null};
+async function wakeOn() {
+  if (!INST.on || INST.lock) return;
+  if (!navigator.wakeLock || !navigator.wakeLock.request) { INST.wl = "none"; updateInst(); return; }
+  try {
+    const l = await navigator.wakeLock.request("screen");
+    if (!INST.on) { try { l.release(); } catch (e) {} return; }
+    INST.lock = l; INST.wl = "on";
+    l.addEventListener("release", () => { if (INST.lock === l) { INST.lock = null; if (INST.on) { INST.wl = "off"; updateInst(); } } });
+  } catch (e) { INST.wl = "denied"; }
+  updateInst();
+}
+function instLoad(force) {
+  const spot = curSpot(), g = GI[spot.gauge];
+  loadBsh(spot.gauge);
+  loadShape(spot.gauge);
+  if (g && g.uuid) loadLive(spot.gauge, force);
+}
+function instOn() {
+  if (INST.on) return;
+  INST.on = true; INST.wl = "";
+  document.documentElement.classList.add("inst-on");
+  $("inst").hidden = false;
+  updateInst();
+  instLoad(true);
+  wakeOn();
+  INST.timer = setInterval(() => { if (document.hidden) return; instLoad(); updateInst(); }, 10000);
+}
+function instOff() {
+  if (!INST.on) return;
+  INST.on = false;
+  clearInterval(INST.timer); INST.timer = null;
+  if (INST.lock) { const l = INST.lock; INST.lock = null; try { l.release(); } catch (e) {} }
+  document.documentElement.classList.remove("inst-on");
+  $("inst").hidden = true;
+  render(); kick();
+}
+// Die große Zahl füllt die Breite, läuft aber nie über – gleich, welche Schrift das Gerät nimmt und wie viele Stellen sie hat
+function instFit() {
+  const n = document.querySelector("#instBody .i-num");
+  if (!n) return;
+  n.style.fontSize = "";
+  const avail = n.parentElement.clientWidth - 4, w = n.scrollWidth;
+  if (avail > 0 && w > avail) n.style.fontSize = Math.floor(parseFloat(getComputedStyle(n).fontSize) * avail / w * 0.98) + "px";
+}
+const instNum = v => (v < 0 ? "−" : "") + f2(Math.abs(v)).replace(".", ",");
+function updateInst() {
+  if (!INST.on) return;
+  const spot = curSpot(), g = GI[spot.gauge], t = nowMs(), d = dateOf(t);
+  const res = calcFor(spot, d), c = gConsts(spot.gauge, API);
+  const L = g.uuid ? (LIVE[spot.gauge] || {}) : null;
+  const st = L && L.series ? liveState(L.series, c, t) : null;
+  const m = instState(res, st, t);
+  $("instName").innerHTML = esc(spot.name) + "<small>Pegel " + esc(g.name) + "</small>";
+  $("instClock").textContent = hhmm(t);
+  document.querySelectorAll("#inst [data-act=inst-spot]").forEach(b => { b.hidden = S.spots.length < 2; });
+  // Warum nicht gemessen?
+  let why = "";
+  if (m.src !== "live") {
+    if (!g.uuid) why = "Für diesen Pegel gibt es keinen Live-Wert.";
+    else if (st && st.bad) why = "Der Pegel meldet einen unplausiblen Wert (" + hhmm(st.t) + " Uhr).";
+    else if (st) why = "Letzter Messwert von " + stamp(st.t) + " Uhr, " + ageText(st.age) + " alt.";
+    else if (L.busy || !L.tried) why = "Der Messwert wird geladen …";
+    else why = "Kein Messwert abrufbar (" + (L.err || "unbekannter Fehler") + ").";
+  }
+  let h;
+  if (!m.src) {
+    h = '<div class="i-head"><div class="i-state leer"><span>KEINE ANZEIGE</span></div></div><div class="i-main"><div class="i-sub">' +
+      esc(!isFinite(res.sill) ? (res.err || "Die Stelle ist noch nicht vollständig angelegt.") : "Es liegen weder ein aktueller Messwert noch Gezeiten für jetzt vor.") + '</div></div><div class="i-foot">' + esc(why) + "</div>";
+  } else {
+    const word = {frei:"BEFAHRBAR", knapp:"KNAPP", flach:"ZU FLACH", trocken:"TROCKEN"}[m.state];
+    let sub;
+    if (m.state === "frei") sub = m.until != null ? (m.cut ? "mindestens bis " : "bis ") + fmtT(m.until, d) + " · noch " + fmtDur(m.until - t) : "";
+    else {
+      sub = m.state === "knapp" ? "Marge um " + instNum(m.miss) + " m unterschritten" : "es fehlen " + instNum(m.miss) + " m";
+      if (m.next != null) sub += '<br>ab ' + fmtT(m.next, d) + " · in " + fmtDur(m.next - t);
+    }
+    const tr = m.trend == null ? ["–", ""] : Math.abs(m.trend) < 6 ? ["→", "steht"] : [(m.trend > 0 ? "↑ " : "↓ ") + Math.abs(Math.round(m.trend)), "cm je Stunde"];
+    h = '<div class="i-head"><div class="i-state ' + m.state + (m.src === "calc" ? " calc" : "") + '"><span>' + word + "</span></div>" + (m.src === "calc" ? '<div class="i-calc">NUR GERECHNET · KEIN AKTUELLER MESSWERT</div>' : "") + "</div>" +
+      '<div class="i-main"><div class="i-num' + (m.src === "calc" ? " calc" : "") + '">' + (m.state === "trocken" ? "– –" : instNum(m.clr)) + (m.state === "trocken" ? "" : "<small>m</small>") + "</div>" +
+      '<div class="i-cap">unter dem Kiel</div><div class="i-sub">' + sub + "</div></div>" +
+      '<div class="i-tiles"><div class="i-tile"><b>' + (m.depth > 0 ? instNum(m.depth) : "0") + '</b><span>m über der Stelle</span></div>' +
+      '<div class="i-tile"><b>' + tr[0] + "</b><span>" + (tr[1] || "Tendenz") + '</span></div>' +
+      '<div class="i-tile"><b>' + instNum(m.lvl) + '</b><span>m Pegel über SKN</span></div></div>';
+    let foot = "";
+    if (m.src === "live") foot += '<div class="' + (st.age > 10 * MIN ? "i-old" : "") + '">Gemessen <strong>' + hhmm(st.t) + "</strong> · vor " + ageText(st.age) + (m.diff != null ? " · " + sg2(m.diff).replace(".", ",") + " m gegenüber der Rechnung" : "") + "</div>";
+    else foot += '<div class="i-old">' + esc(why) + " Gezeigt wird die Rechnung aus Gezeitenkalender" + (res.fcUsed ? " und BSH-Vorhersage" : "") + ".</div>";
+    if (m.ext) foot += "<div>" + (m.ext.k === "H" ? "Hochwasser" : "Niedrigwasser") + " <strong>" + fmtT(m.ext.t, d) + "</strong> · in " + fmtDur(m.ext.t - t) + (isFinite(m.ext.h) ? " · " + instNum(m.ext.h) + " m" : "") + "</div>";
+    foot += '<div class="i-need">Nötig ' + instNum(res.req) + " m: Grund " + instNum(res.sill) + " + Tiefgang " + instNum(res.draft) + " + Marge " + instNum(res.margin) + "</div>";
+    h += '<div class="i-foot">' + foot + "</div>";
+  }
+  $("instBody").innerHTML = h;
+  instFit();
+  $("instWl").textContent = INST.wl === "on" ? "Bildschirm bleibt an" : INST.wl === "" ? "" : "Der Bildschirm bleibt hier nicht von selbst an. In den Einstellungen des Telefons die automatische Sperre auf „Nie“ stellen.";
+  $("instWl").className = "i-wl" + (INST.wl && INST.wl !== "on" ? " warn" : "");
 }
 
 // ---------- Ansicht: Stellen ----------
@@ -1999,6 +2204,14 @@ const ACT = {
   sign(b) { const k = b.dataset.f, gid = curSpot().gauge, u = surgeUi(gid, S.date); let v = num(u[k]); if (!isFinite(v)) v = 0; v = -v; if (Object.is(v, -0)) v = 0; const o = {m:"man"}; o[k] = String(v); setSurge(gid, S.date, o); $(k === "hw" ? "inpSurgeHW" : "inpSurgeNW").value = dispNum(String(v)); refresh(); },
   "bsh-refresh"() { loadBsh(curSpot().gauge, true); },
   netcheck() { if (S.tab !== "mehr") showTab("mehr"); const c = $("mNetCard"); if (c && c.scrollIntoView) c.scrollIntoView({block:"start"}); netCheck(); },
+  "inst-on"() { instOn(); },
+  "inst-off"() { instOff(); },
+  "inst-spot"(b) {
+    const i = S.spots.findIndex(s => s.id === S.cur), n = S.spots.length;
+    S.cur = S.spots[(i + (b.dataset.dir === "-1" ? n - 1 : 1)) % n].id; S.liveGauge = null; curT = null; saveS();
+    updateInst(); instLoad(true);
+  },
+  "inst-theme"() { const dark = S.theme === "dark" || (S.theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); S.theme = dark ? "light" : "dark"; saveS(); applyTheme(); updateInst(); },
   "live-refresh"() { const g = liveGaugeId(); if (g) { loadLive(g, true); loadBsh(g); } },
   "live-take"() { if (liveDiff == null) return; const v = (Math.round(liveDiff * 100) / 100).toString(), d = today(); setSurge(curSpot().gauge, d, {m:"man", ref:"zus", hw:v, nw:v}); S.date = d; showTab("fenster"); toast("Für heute wird mit " + sg2(liveDiff) + " m Zuschlag gerechnet."); },
   "peil-live"() {
@@ -2099,7 +2312,9 @@ function wire() {
   });
   window.addEventListener("online", () => { kick(); refresh(); });
   window.addEventListener("offline", () => refresh());
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); if (INST.on) { instLoad(true); wakeOn(); } } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && INST.on) instOff(); });
+  window.addEventListener("resize", () => { if (INST.on) updateInst(); });
   if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", applyTheme); }
   let rz = null;
   // nur neu zeichnen, wenn sich die Breite wirklich geändert hat (beim Scrollen auf dem Handy ändert sich nur die Höhe)
