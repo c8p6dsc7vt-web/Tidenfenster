@@ -4,7 +4,7 @@ name: BSH-Daten holen
 
 on:
   schedule:
-    - cron: "9,39 * * * *"
+    - cron: "11,41 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
