@@ -359,6 +359,13 @@ Do., 12.11.2026  01:15  3,76  HW
     <div id="mBackupMsg"></div>
   </div>
 
+  <div class="card" id="mNetCard">
+    <h2>Verbindung</h2>
+    <p class="hint" style="margin-top:0">Prüft, ob dieses Gerät die Gezeiten des BSH und die Messwerte von PEGELONLINE abrufen kann, und nennt den Grund, wenn nicht.</p>
+    <div class="row"><button type="button" class="btn" data-act="netcheck">Verbindung prüfen</button></div>
+    <div id="mNet"></div>
+  </div>
+
   <div class="card">
     <details>
       <summary>Anleitung</summary>
@@ -435,7 +442,7 @@ Do., 12.11.2026  01:15  3,76  HW
 "use strict";
 (function () {
 /* ================= KERN: Rechnen, Zeit, Daten (ohne Oberfläche) ================= */
-const VERSION = "2.0";
+const VERSION = "2.1";
 const MIN = 60000, HOUR = 3600000;
 
 // ---------- Pegel ----------
@@ -869,6 +876,7 @@ function parseBsh(json) {
   if (!p || !Array.isArray(p.high_water_low_water)) return null;
   const e = [];
   for (const x of p.high_water_low_water) {
+    if (!x || typeof x !== "object") continue;
     const t = parseTs(x.event_timestamp);
     const k = x.event === "HW" ? "H" : x.event === "NW" ? "N" : null;
     if (isNaN(t) || !k) continue;
@@ -884,10 +892,13 @@ function parseBsh(json) {
   const ft = parseTs(p.forecast_timestamp);
   let sh = null;
   if (Array.isArray(p.curve) && p.curve.length > 100) {
-    const curve = [];
-    for (const c of p.curve) { const t = parseTs(c.timestamp), v = numOrNull(c.tidal_prediction); if (!isNaN(t) && v != null) curve.push({t, v}); }
-    curve.sort((a, b) => a.t - b.t);
-    sh = deriveShape(curve, e.filter(x => x[2] != null).map(x => ({t:x[0] * MIN, h:x[2], k:x[1]})));
+    // Die Kurvenform ist Beiwerk: scheitert sie an einer lückenhaften Kurve, bleiben die Scheitel trotzdem nutzbar
+    try {
+      const curve = [];
+      for (const c of p.curve) { if (!c) continue; const t = parseTs(c.timestamp), v = numOrNull(c.tidal_prediction); if (!isNaN(t) && v != null) curve.push({t, v}); }
+      curve.sort((a, b) => a.t - b.t);
+      sh = deriveShape(curve, e.filter(x => x[2] != null).map(x => ({t:x[0] * MIN, h:x[2], k:x[1]})));
+    } catch (err) { sh = null; }
   }
   return {skn, mhw:numOrNull(p.mean_high_water), mnw:numOrNull(p.mean_low_water), ft:isNaN(ft) ? null : ft, text:typeof txt === "string" ? stripTags(txt) : "", e, sh};
 }
@@ -1092,13 +1103,38 @@ function surgeCore(gid, date) {
 function setSurge(gid, date, patch) { SG[gid + "|" + date] = Object.assign(surgeUi(gid, date), patch); saveSG(); }
 
 // ---------- Netz ----------
-async function getJson(url, ms) {
+// Jeder Fehlschlag trägt seinen Grund: kind = "zeit" (keine Antwort in der Frist), "netz" (keine Verbindung zustande gekommen),
+// "http" (Server antwortet mit Fehler, status) oder "inhalt" (Antwort nicht lesbar)
+function netErr(kind, cause) { const e = new Error(kind); e.kind = kind; e.detail = cause && cause.message ? String(cause.message).slice(0, 90) : ""; return e; }
+async function fetchOnce(url, ms, plain) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 12000);
   try {
-    const r = await fetch(url, {signal:ctl.signal, cache:"no-store"});
-    if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
-    return await r.json();
+    let r;
+    try { r = await fetch(url, plain ? {signal:ctl.signal} : {signal:ctl.signal, cache:"no-store"}); }
+    catch (e) { throw netErr(e && e.name === "AbortError" ? "zeit" : "netz", e); }
+    if (!r.ok) { const e = netErr("http"); e.status = r.status; throw e; }
+    try { return await r.json(); }
+    catch (e) { throw netErr(e && e.name === "AbortError" ? "zeit" : "inhalt", e); }
   } finally { clearTimeout(to); }
+}
+// Erst ohne Zwischenspeicher des Browsers. Kommt keine Verbindung zustande oder meldet der Server eine Störung,
+// folgt ein zweiter, schlichter Abruf ohne jede Zusatzangabe – der einfachste, den ein Browser stellen kann.
+async function getJson(url, ms) {
+  try { return await fetchOnce(url, ms, false); }
+  catch (e) {
+    if (e.kind !== "netz" && !(e.kind === "http" && e.status >= 500)) throw e;
+    await new Promise(r => setTimeout(r, 700));
+    return await fetchOnce(url, ms, true);
+  }
+}
+function whyText(e, bsh) {
+  const wer = bsh ? "des BSH" : "von PEGELONLINE";
+  if (e && e.kind === "zeit") return "Zeitüberschreitung " + (bsh ? "beim BSH" : "bei PEGELONLINE");
+  if (e && e.kind === "netz") return "keine Verbindung zum Server " + wer;
+  if (e && e.kind === "http") return e.status === 404 ? (bsh ? "das BSH liefert" : "PEGELONLINE liefert") + " für diesen Pegel keine Daten" : "der Server " + wer + " meldet Fehler " + e.status;
+  if (e && e.kind === "inhalt") return "die Antwort " + wer + " war nicht lesbar";
+  if (e && e.message === "leer") return bsh ? "die Antwort des BSH enthielt keine Gezeiten" : "PEGELONLINE liefert für diesen Pegel gerade keine Messwerte";
+  return "die Antwort " + wer + " ließ sich nicht auswerten";
 }
 async function loadBsh(gid, force) {
   const g = GI[gid];
@@ -1110,7 +1146,7 @@ async function loadBsh(gid, force) {
   if (!force && n.tried && nowMs() - n.tried < 2 * MIN) return;
   if (navigator.onLine === false) { n.err = "keine Internetverbindung"; return; }
   n.busy = true; n.tried = nowMs();
-  if (force) refresh();
+  if (force || !API[gid]) refresh();
   try {
     const p = parseBsh(await getJson(bshUrl(g.api)));
     if (!p) throw new Error("leer");
@@ -1119,7 +1155,7 @@ async function loadBsh(gid, force) {
     saveAPI();
     if (gid === curSpot().gauge) loadShape(gid);
   } catch (e) {
-    n.err = e && e.name === "AbortError" ? "Zeitüberschreitung beim BSH" : e && e.status === 404 ? "das BSH liefert für diesen Pegel keine Daten" : e && e.message === "leer" ? "die Antwort des BSH enthielt keine Gezeiten" : "BSH nicht erreichbar";
+    n.err = whyText(e, true);
   } finally { n.busy = false; refresh(); }
 }
 async function loadLive(gid, force) {
@@ -1135,7 +1171,7 @@ async function loadLive(gid, force) {
     const s = parsePo(await getJson(poUrl(g.uuid, "start=PT6H")));
     if (!s.length) throw new Error("leer");
     L.series = s; L.err = null;
-  } catch (e) { L.err = e && e.name === "AbortError" ? "Zeitüberschreitung bei PEGELONLINE" : "PEGELONLINE nicht erreichbar oder ohne Messwert"; }
+  } catch (e) { L.err = whyText(e, false); }
   finally { L.busy = false; refresh(); }
 }
 async function loadShape(gid) {
@@ -1272,14 +1308,15 @@ function bannerHtml(spot, res, t, lv) {
     if (res.nodata) {
       const n = NET[spot.gauge] || {};
       body = '<div class="win no">Keine Gezeiten für diesen Tag</div><div class="sub">';
-      if (g && g.api && n.busy) body += "Die Daten des BSH werden gerade geladen …";
+      if (g && g.api && (n.busy || (!n.tried && !n.err))) body += "Die Daten des BSH werden gerade geladen …";
       else if (g && g.api && !API[spot.gauge]) body += "Die Daten des BSH konnten nicht geladen werden" + (n.err ? " (" + esc(n.err) + ")" : "") + ". Mit Verbindung erneut versuchen oder die Tafel unter „Gezeiten“ einfügen.";
       else if (g && g.api) body += "Die automatischen Daten des BSH reichen etwa sechs Tage voraus. Für diesen Tag die Monatstafel unter „Gezeiten“ einfügen.";
       else body += "Für diesen Bezugsort gibt es keine automatischen Daten. Die Scheitel unter „Gezeiten“ eintragen.";
       body += "</div>";
     } else body = '<div class="win no">Nicht berechenbar</div><div class="sub">' + esc(res.err) + "</div>";
     return '<div class="banner none">' + head + body + '<div class="row"><button type="button" class="btn sm" data-act="tab" data-tab="gezeiten">Zu den Gezeiten</button>' +
-      (g && g.api ? '<button type="button" class="btn sm" data-act="bsh-refresh">Erneut laden</button>' : "") + "</div></div>";
+      (g && g.api ? '<button type="button" class="btn sm" data-act="bsh-refresh">Erneut laden</button>' : "") +
+      (g && g.api && res.nodata && !API[spot.gauge] && (NET[spot.gauge] || {}).err && !(NET[spot.gauge] || {}).busy ? '<button type="button" class="btn sm" data-act="netcheck">Verbindung prüfen</button>' : "") + "</div></div>";
   }
   let h = "", notes = "";
   if (!res.wins.length) {
@@ -1814,6 +1851,45 @@ function renderMehr() {
   $("mEchoHint").innerHTML = "Echolot-Zuschlag: Wassertiefe = Anzeige + Zuschlag. Zeigt das Echolot das Wasser unter dem Kiel, entspricht er dem eingestellten Versatz des Geräts – meist dem Tiefgang (dann leer lassen). Derzeit wird mit <strong>" + (isFinite(ea) ? f2(ea) + " m" : "?") + "</strong> gerechnet.";
   $("mVersion").innerHTML = "Tidenfenster <strong>" + VERSION + "</strong>";
 }
+// Verbindungsprüfung: stellt jeden Abruf einzeln und zeigt, was zurückkommt – zum Eingrenzen, wenn das Laden scheitert
+let netBusy = false;
+async function netCheck() {
+  if (netBusy) return;
+  netBusy = true;
+  const box = $("mNet"), spot = curSpot();
+  const gb = GI[spot.gauge] && GI[spot.gauge].api ? GI[spot.gauge] : GI[DEFAULT_GAUGE];
+  const gp = GI[spot.gauge] && GI[spot.gauge].uuid ? GI[spot.gauge] : GI[liveGaugeId() || DEFAULT_GAUGE];
+  const out = [];
+  const show = busy => {
+    box.innerHTML = out.map(o => '<div class="msg ' + (o.ok ? "ok" : "err") + '"><strong>' + esc(o.name) + "</strong><br>" + esc(o.text) + "</div>").join("") + (busy ? '<p class="hint">Prüfung läuft …</p>' : "");
+  };
+  const probe = async (name, url, plain, bsh, judge) => {
+    const t0 = Date.now();
+    let ok = false, text;
+    try { text = judge(await fetchOnce(url, 12000, plain)); ok = text.charAt(0) !== "!"; if (!ok) text = text.slice(1); }
+    catch (e) { text = whyText(e, bsh) + (e && e.detail ? " – Meldung des Geräts: „" + e.detail + "“" : e && !e.kind && e.message ? " – „" + String(e.message).slice(0, 90) + "“" : ""); }
+    out.push({ok, name, text:text.charAt(0).toUpperCase() + text.slice(1) + " (nach " + f2((Date.now() - t0) / 1000).replace(".", ",") + " s)."});
+    show(true);
+    return ok;
+  };
+  const jb = j => { const p = parseBsh(j); if (!p) return "!die Antwort des BSH enthielt keine Gezeiten"; const last = p.e[p.e.length - 1][0] * MIN; return p.e.length + " Hoch- und Niedrigwasser bis " + fmtDM(dateOf(last)) + " " + hhmm(last) + " Uhr erhalten"; };
+  const jp = j => { const s = parsePo(j); if (!s.length) return "!PEGELONLINE liefert für diesen Pegel gerade keine Messwerte"; const l = s[s.length - 1]; return s.length + " Messwerte erhalten, der letzte von " + hhmm(l.t) + " Uhr"; };
+  show(true);
+  const b1 = await probe("BSH · " + gb.name, bshUrl(gb.api), false, true, jb);
+  const b2 = await probe("BSH · " + gb.name + " (schlichter Abruf)", bshUrl(gb.api), true, true, jb);
+  const p1 = await probe("PEGELONLINE · " + gp.name, poUrl(gp.uuid, "start=PT1H"), false, false, jp);
+  const p2 = await probe("PEGELONLINE · " + gp.name + " (schlichter Abruf)", poUrl(gp.uuid, "start=PT1H"), true, false, jp);
+  let rat;
+  if ((b1 || b2) && (p1 || p2)) rat = b1 && p1 ? "Beide Dienste antworten. Die Gezeiten werden jetzt neu geladen." : "Beide Dienste antworten auf den schlichten Abruf; die App nimmt ihn von selbst. Die Gezeiten werden jetzt neu geladen.";
+  else if (p1 || p2) rat = "Das Gerät hat Netz, aber der Server des BSH antwortet ihm nicht. Liegt eine Störung beim BSH vor, hilft nur Abwarten. Bis dahin die Monatstafel unter „Gezeiten“ einfügen.";
+  else if (b1 || b2) rat = "Das BSH antwortet, PEGELONLINE nicht. Die Fenster lassen sich berechnen, nur der Live-Pegel fehlt.";
+  else rat = navigator.onLine === false ? "Das Gerät meldet: keine Internetverbindung." : "Kein Abruf kommt durch. Laden andere Seiten, hält etwas auf dem Gerät oder im Netz diese Verbindungen auf – zur Probe WLAN gegen Mobilfunk tauschen und VPN, Inhaltsblocker oder iCloud Privat-Relay kurz abschalten.";
+  const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  show(false);
+  box.innerHTML += '<div class="msg info">' + esc(rat) + '</div><p class="hint">Geprüft am ' + fmtDM(today()) + " um " + hhmm(nowMs()) + " Uhr · Tidenfenster " + VERSION + " · " + (standalone ? "als App gestartet" : "im Browser geöffnet") + " · Gerät meldet „" + (navigator.onLine === false ? "offline" : "online") + "“</p>";
+  netBusy = false;
+  if (b1 || b2) loadBsh(spot.gauge, true);
+}
 function exportData() {
   const data = {app:"Tidenfenster", v:2, at:new Date().toISOString(), state:{boat:S.boat, spots:S.spots, cur:S.cur, theme:S.theme}, tides:T, surge:SG};
   const name = "tidenfenster-sicherung-" + today() + ".json", blob = new Blob([JSON.stringify(data, null, 1)], {type:"application/json"});
@@ -1855,6 +1931,7 @@ const ACT = {
   "surge-m"(b) { setSurge(curSpot().gauge, S.date, {m:b.dataset.m}); refresh(); },
   sign(b) { const k = b.dataset.f, gid = curSpot().gauge, u = surgeUi(gid, S.date); let v = num(u[k]); if (!isFinite(v)) v = 0; v = -v; if (Object.is(v, -0)) v = 0; const o = {m:"man"}; o[k] = String(v); setSurge(gid, S.date, o); $(k === "hw" ? "inpSurgeHW" : "inpSurgeNW").value = dispNum(String(v)); refresh(); },
   "bsh-refresh"() { loadBsh(curSpot().gauge, true); },
+  netcheck() { if (S.tab !== "mehr") showTab("mehr"); const c = $("mNetCard"); if (c && c.scrollIntoView) c.scrollIntoView({block:"start"}); netCheck(); },
   "live-refresh"() { const g = liveGaugeId(); if (g) { loadLive(g, true); loadBsh(g); } },
   "live-take"() { if (liveDiff == null) return; const v = (Math.round(liveDiff * 100) / 100).toString(), d = today(); setSurge(curSpot().gauge, d, {m:"man", ref:"zus", hw:v, nw:v}); S.date = d; showTab("fenster"); toast("Für heute wird mit " + sg2(liveDiff) + " m Zuschlag gerechnet."); },
   "peil-live"() {
