@@ -1,0 +1,48 @@
+# Holt regelmäßig die Gezeiten und Wasserstandsvorhersagen des BSH und legt sie verdichtet im Zweig "daten" ab.
+# Die App liest sie von dort, weil der Server des BSH den Abruf aus der App heraus nicht zulässt.
+name: BSH-Daten holen
+
+on:
+  schedule:
+    - cron: "9,39 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "job/**"
+      - ".github/workflows/bsh-daten.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bsh-daten
+  cancel-in-progress: false
+
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bisherigen Stand lesen
+        run: |
+          if git fetch -q --depth 1 origin daten 2>/dev/null; then
+            git show FETCH_HEAD:bsh.json > "$RUNNER_TEMP/alt.json" || rm -f "$RUNNER_TEMP/alt.json"
+          fi
+
+      - name: Daten beim BSH holen
+        run: node job/bsh-holen.js "$RUNNER_TEMP/aus/bsh.json" "$RUNNER_TEMP/alt.json"
+
+      - name: Im Zweig "daten" ablegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/aus"
+          git init -q -b daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bsh.json LIESMICH.txt
+          git commit -q -m "BSH-Daten $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" daten

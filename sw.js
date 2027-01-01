@@ -1,6 +1,6 @@
 // Tidenfenster – Offline-Speicher für die App selbst.
 // Abrufe bei BSH und PEGELONLINE laufen bewusst NICHT über diesen Speicher: Messwerte und Vorhersagen dürfen nie aus einem alten Zwischenstand kommen.
-const CACHE = "tidenfenster-v21";
+const CACHE = "tidenfenster-v22";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

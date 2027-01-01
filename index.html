@@ -361,7 +361,7 @@ Do., 12.11.2026  01:15  3,76  HW
 
   <div class="card" id="mNetCard">
     <h2>Verbindung</h2>
-    <p class="hint" style="margin-top:0">Prüft, ob dieses Gerät die Gezeiten des BSH und die Messwerte von PEGELONLINE abrufen kann, und nennt den Grund, wenn nicht.</p>
+    <p class="hint" style="margin-top:0">Prüft, ob dieses Gerät die Gezeiten des BSH – direkt und auf dem Ersatzweg über GitHub – und die Messwerte von PEGELONLINE abrufen kann, und nennt den Grund, wenn nicht.</p>
     <div class="row"><button type="button" class="btn" data-act="netcheck">Verbindung prüfen</button></div>
     <div id="mNet"></div>
   </div>
@@ -379,7 +379,7 @@ Do., 12.11.2026  01:15  3,76  HW
         <p><strong>Planen</strong></p>
         <ol>
           <li>Unter <strong>Fenster</strong> Stelle und Tag wählen. Die Zeiten, in denen du hinüberkommst, stehen oben.</li>
-          <li>Die Gezeiten der nächsten rund sechs Tage holt die App selbst vom BSH. Für spätere Tage unter <strong>Gezeiten</strong> die Monatstafel einfügen.</li>
+          <li>Die Gezeiten der nächsten rund sechs Tage holt die App selbst vom BSH. Lässt dessen Server den Abruf aus der App nicht zu, nimmt sie die Daten, die ein Job im GitHub-Repository der App regelmäßig beim BSH holt. Für spätere Tage unter <strong>Gezeiten</strong> die Monatstafel einfügen.</li>
           <li>Die Marge lässt sich direkt unter dem Ergebnis verstellen, zum Beispiel mit Kindern an Bord.</li>
           <li>Kurve antippen, um den Wasserstand zu einer Uhrzeit abzulesen.</li>
         </ol>
@@ -401,7 +401,7 @@ Do., 12.11.2026  01:15  3,76  HW
     <details>
       <summary>Datenquellen</summary>
       <div class="prose" style="margin-top:8px">
-        <p><strong>Gezeitenvorausberechnung und Wasserstandsvorhersage:</strong> © Bundesamt für Seeschifffahrt und Hydrographie (BSH), Water Level Forecast API, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/legalcode.de" target="_blank" rel="noopener">CC BY 4.0</a>. Die Höhen wurden von Pegelnull auf Seekartennull umgerechnet. Das BSH übernimmt für die Angaben keine Gewähr.</p>
+        <p><strong>Gezeitenvorausberechnung und Wasserstandsvorhersage:</strong> © Bundesamt für Seeschifffahrt und Hydrographie (BSH), Water Level Forecast API, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/legalcode.de" target="_blank" rel="noopener">CC BY 4.0</a>. Die Höhen wurden von Pegelnull auf Seekartennull umgerechnet. Auf dem Ersatzweg über GitHub sind die Angaben auf die Scheitel und die Kurvenform verdichtet. Das BSH übernimmt für die Angaben keine Gewähr.</p>
         <p><strong>Live-Pegel:</strong> ungeprüfte Rohdaten, © www.pegelonline.wsv.de (Wasserstraßen- und Schifffahrtsverwaltung des Bundes), Datenlizenz Deutschland – Zero – 2.0. Es können Fehlwerte und Lücken auftreten.</p>
         <p>Die App überträgt keine deiner Eingaben. Abgerufen werden nur die Daten des gewählten Pegels.</p>
       </div>
@@ -442,7 +442,7 @@ Do., 12.11.2026  01:15  3,76  HW
 "use strict";
 (function () {
 /* ================= KERN: Rechnen, Zeit, Daten (ohne Oberfläche) ================= */
-const VERSION = "2.1";
+const VERSION = "2.2";
 const MIN = 60000, HOUR = 3600000;
 
 // ---------- Pegel ----------
@@ -902,6 +902,18 @@ function parseBsh(json) {
   }
   return {skn, mhw:numOrNull(p.mean_high_water), mnw:numOrNull(p.mean_low_water), ft:isNaN(ft) ? null : ft, text:typeof txt === "string" ? stripTags(txt) : "", e, sh};
 }
+// Ersatzweg: Lässt der BSH-Server den Abruf aus dem Browser nicht zu, liest die App die Datei, die ein Job im
+// GitHub-Repository der App regelmäßig aus der BSH-Schnittstelle füllt (gleiche Felder wie parseBsh, je Pegel mit Abrufzeit at).
+const MIRROR_URL = "https://raw.githubusercontent.com/c8p6dsc7vt-web/Tidenfenster/daten/bsh.json";
+function mirrorPick(json, gid) {
+  const x = json && json.v === 1 && json.g && typeof json.g === "object" ? json.g[gid] : null;
+  if (!x || typeof x !== "object" || !Array.isArray(x.e) || !(x.at > 0)) return null;
+  const e = x.e.filter(r => Array.isArray(r) && typeof r[0] === "number" && isFinite(r[0]) && (r[1] === "H" || r[1] === "N")).map(r => [r[0], r[1], numOrNull(r[2]), numOrNull(r[3]), numOrNull(r[4])]);
+  const skn = numOrNull(x.skn);
+  if (e.length < 2 || skn == null) return null;
+  const okTab = t => Array.isArray(t) && t.length === SHN + 1 && t.every(v => typeof v === "number" && isFinite(v));
+  return {skn, mhw:numOrNull(x.mhw), mnw:numOrNull(x.mnw), ft:x.ft > 0 ? x.ft : null, text:typeof x.text === "string" ? x.text : "", e, sh:x.sh && okTab(x.sh.R) && okTab(x.sh.F) ? x.sh : null, at:x.at};
+}
 // Neue Antwort mit dem Zwischenspeicher verbinden: ältere Scheitel bleiben einige Tage erhalten
 function mergeApi(old, neu, now) {
   const first = neu.e[0][0], keepFrom = now / MIN - 4 * 1440;
@@ -1054,6 +1066,8 @@ function load() {
   SG = LS.get("tf2:surge") || {};
   API = LS.get("tf2:api") || {};
   SHP = LS.get("tf2:shape") || {};
+  WAY = LS.get("tf2:way") || {};
+  if (typeof WAY !== "object") WAY = {};
   if (typeof SG !== "object") SG = {};
   if (typeof API !== "object") API = {};
   if (typeof SHP !== "object") SHP = {};
@@ -1136,26 +1150,68 @@ function whyText(e, bsh) {
   if (e && e.message === "leer") return bsh ? "die Antwort des BSH enthielt keine Gezeiten" : "PEGELONLINE liefert für diesen Pegel gerade keine Messwerte";
   return "die Antwort " + wer + " ließ sich nicht auswerten";
 }
+// Weg zu den BSH-Daten: direkt vom BSH oder über die Datei, die der Job im GitHub-Repository füllt. Kommt zum BSH gar keine
+// Verbindung zustande, merkt sich die App das zwölf Stunden lang und geht solange gleich den Ersatzweg.
+let WAY = {};
+function setWay(direct) {
+  if (WAY.direct === direct && nowMs() - (WAY.at || 0) < HOUR) return;
+  WAY = {direct, at:nowMs()}; LS.set("tf2:way", WAY);
+}
+const skipDirect = () => WAY.direct === false && nowMs() - (WAY.at || 0) < 12 * HOUR;
+const MIR = {at:0, json:null, busy:null};
+function getMirror(force) {
+  if (MIR.json && nowMs() - MIR.at < (force ? 20000 : 5 * MIN)) return Promise.resolve(MIR.json);
+  if (MIR.busy) return MIR.busy;
+  MIR.busy = getJson(MIRROR_URL).then(j => { MIR.json = j; MIR.at = nowMs(); MIR.busy = null; return j; }, e => { MIR.busy = null; throw e; });
+  return MIR.busy;
+}
+function whyMirror(e) {
+  if (e && e.kind === "zeit") return "Zeitüberschreitung bei GitHub";
+  if (e && e.kind === "netz") return "keine Verbindung zu GitHub";
+  if (e && e.kind === "http") return e.status === 404 ? "bei GitHub liegen noch keine Daten" : "GitHub meldet Fehler " + e.status;
+  if (e && e.kind === "inhalt") return "die Daten bei GitHub waren nicht lesbar";
+  return "bei GitHub liegen für diesen Pegel keine Daten";
+}
+const viaStale = a => !!(a && a.via === "job" && nowMs() - a.at > 3 * HOUR);
+const stamp = ms => (dateOf(ms) === today() ? "" : fmtDM(dateOf(ms)) + " ") + hhmm(ms);
 async function loadBsh(gid, force) {
   const g = GI[gid];
   if (!g || !g.api) return;
   const n = NET[gid] || (NET[gid] = {});
   if (n.busy) return;
   const a = API[gid];
-  if (!force && a && nowMs() - a.at < 20 * MIN) return;
+  if (!force && a && nowMs() - Math.max(a.at, n.okAt || 0) < 20 * MIN) return;
   if (!force && n.tried && nowMs() - n.tried < 2 * MIN) return;
   if (navigator.onLine === false) { n.err = "keine Internetverbindung"; return; }
   n.busy = true; n.tried = nowMs();
   if (force || !API[gid]) refresh();
   try {
-    const p = parseBsh(await getJson(bshUrl(g.api)));
-    if (!p) throw new Error("leer");
-    API[gid] = mergeApi(API[gid], p, nowMs());
-    n.err = null;
+    let p = null, direct = null, at = nowMs();
+    if (!skipDirect()) {
+      try { p = parseBsh(await getJson(bshUrl(g.api))); if (!p) throw new Error("leer"); setWay(true); }
+      catch (e) { p = null; direct = e; if (e && e.kind === "netz") setWay(false); }
+    }
+    // Ersatzweg – nicht, wenn das BSH selbst sagt, dass es für den Pegel nichts hat
+    if (!p && !(direct && ((direct.kind === "http" && direct.status === 404) || direct.message === "leer"))) {
+      try {
+        p = mirrorPick(await getMirror(force), gid);
+        if (!p) throw new Error("fehlt");
+        p.via = "job"; at = p.at;
+      } catch (e2) {
+        const x = new Error("beide");
+        x.text = direct ? whyText(direct, true) + "; auch der Ersatzweg scheitert: " + whyMirror(e2) : whyMirror(e2);
+        throw x;
+      }
+    }
+    if (!p) throw direct;
+    const old = API[gid];
+    // Ältere Daten vom Ersatzweg legen sich nie über frischere, die direkt vom BSH kamen
+    if (!(p.via && old && !old.via && old.at > at)) { API[gid] = mergeApi(old, p, nowMs()); API[gid].at = at; }
+    n.err = null; n.okAt = nowMs();
     saveAPI();
     if (gid === curSpot().gauge) loadShape(gid);
   } catch (e) {
-    n.err = whyText(e, true);
+    n.err = e && e.text ? e.text : whyText(e, true);
   } finally { n.busy = false; refresh(); }
 }
 async function loadLive(gid, force) {
@@ -1290,7 +1346,7 @@ function renderFenster() {
 }
 function sourceText(res, gid) {
   const parts = [];
-  if (res.srcs.bsh) parts.push("Gezeitenkalender des BSH");
+  if (res.srcs.bsh) parts.push("Gezeitenkalender des BSH" + (API[gid] && API[gid].via === "job" ? " (über GitHub, dort vom BSH geholt " + stamp(API[gid].at) + (viaStale(API[gid]) ? " – der Abruf dort läuft nicht mehr" : "") + ")" : ""));
   if (res.srcs.man) parts.push("eingefügte Tafel");
   if (res.srcs.ovr) parts.push("von Hand geänderte Scheitel");
   let w;
@@ -1767,8 +1823,9 @@ function updateGezeiten(full) {
   else {
     if (a) {
       const last = a.e[a.e.length - 1][0] * MIN;
-      b = '<p class="hint" style="margin-top:0">Zuletzt geladen ' + (dateOf(a.at) === today() ? "heute" : "am " + fmtDM(dateOf(a.at))) + " um " + hhmm(a.at) + " Uhr. Die Scheitel reichen bis <strong>" + fmtDate(dateOf(last)) + ", " + hhmm(last) + " Uhr</strong>." +
+      b = '<p class="hint" style="margin-top:0">' + (a.via === "job" ? "Über GitHub geladen, weil der Server des BSH den Abruf aus der App nicht zulässt. Dort vom BSH geholt " : "Zuletzt geladen ") + (dateOf(a.at) === today() ? "heute" : "am " + fmtDM(dateOf(a.at))) + " um " + hhmm(a.at) + " Uhr. Die Scheitel reichen bis <strong>" + fmtDate(dateOf(last)) + ", " + hhmm(last) + " Uhr</strong>." +
         (a.ft ? " Vorhersage des BSH vom " + fmtDM(dateOf(a.ft)) + " " + hhmm(a.ft) + " Uhr." : "") + "</p>";
+      if (viaStale(a)) b += '<div class="msg warn">Der Datenabruf bei GitHub ist seit mehr als drei Stunden nicht gelaufen. Die Vorausberechnung bleibt gültig, eine neuere Vorhersage des BSH fehlt aber.</div>';
     } else b = '<p class="hint" style="margin-top:0">Noch nichts geladen.</p>';
     if (n.busy) b += '<p class="hint">Die Daten werden geladen …</p>';
     else if (n.err) b += '<div class="msg warn">Letzter Abruf fehlgeschlagen: ' + esc(n.err) + "." + (a ? " Gerechnet wird mit den zuletzt geladenen Daten." : "") + "</div>";
@@ -1863,11 +1920,11 @@ async function netCheck() {
   const show = busy => {
     box.innerHTML = out.map(o => '<div class="msg ' + (o.ok ? "ok" : "err") + '"><strong>' + esc(o.name) + "</strong><br>" + esc(o.text) + "</div>").join("") + (busy ? '<p class="hint">Prüfung läuft …</p>' : "");
   };
-  const probe = async (name, url, plain, bsh, judge) => {
+  const probe = async (name, url, plain, why, judge) => {
     const t0 = Date.now();
     let ok = false, text;
     try { text = judge(await fetchOnce(url, 12000, plain)); ok = text.charAt(0) !== "!"; if (!ok) text = text.slice(1); }
-    catch (e) { text = whyText(e, bsh) + (e && e.detail ? " – Meldung des Geräts: „" + e.detail + "“" : e && !e.kind && e.message ? " – „" + String(e.message).slice(0, 90) + "“" : ""); }
+    catch (e) { text = (why === "m" ? whyMirror(e) : whyText(e, why)) + (e && e.detail ? " – Meldung des Geräts: „" + e.detail + "“" : e && !e.kind && e.message ? " – „" + String(e.message).slice(0, 90) + "“" : ""); }
     out.push({ok, name, text:text.charAt(0).toUpperCase() + text.slice(1) + " (nach " + f2((Date.now() - t0) / 1000).replace(".", ",") + " s)."});
     show(true);
     return ok;
@@ -1877,18 +1934,28 @@ async function netCheck() {
   show(true);
   const b1 = await probe("BSH · " + gb.name, bshUrl(gb.api), false, true, jb);
   const b2 = await probe("BSH · " + gb.name + " (schlichter Abruf)", bshUrl(gb.api), true, true, jb);
+  const gbId = GI[spot.gauge] && GI[spot.gauge].api ? spot.gauge : DEFAULT_GAUGE;
+  const jm = j => {
+    const n = j && j.v === 1 && j.g && typeof j.g === "object" ? Object.keys(j.g).length : 0;
+    if (!n || !(j.at > 0)) return "!die Daten bei GitHub waren nicht lesbar";
+    const m = mirrorPick(j, gbId);
+    return (m ? "" : "!") + "Daten für " + n + " Pegel erhalten, " + (m ? "für diesen vom BSH geholt " + (dateOf(m.at) === today() ? "" : "am " + fmtDM(dateOf(m.at)) + " ") + "um " + hhmm(m.at) + " Uhr" : "dieser Pegel fehlt darin");
+  };
+  const m1 = await probe("Ersatzweg über GitHub · " + gb.name, MIRROR_URL, false, "m", jm);
+  if (navigator.onLine !== false) { WAY = {direct:!!(b1 || b2), at:nowMs()}; LS.set("tf2:way", WAY); }
   const p1 = await probe("PEGELONLINE · " + gp.name, poUrl(gp.uuid, "start=PT1H"), false, false, jp);
   const p2 = await probe("PEGELONLINE · " + gp.name + " (schlichter Abruf)", poUrl(gp.uuid, "start=PT1H"), true, false, jp);
   let rat;
   if ((b1 || b2) && (p1 || p2)) rat = b1 && p1 ? "Beide Dienste antworten. Die Gezeiten werden jetzt neu geladen." : "Beide Dienste antworten auf den schlichten Abruf; die App nimmt ihn von selbst. Die Gezeiten werden jetzt neu geladen.";
-  else if (p1 || p2) rat = "Das Gerät hat Netz, aber der Server des BSH antwortet ihm nicht. Liegt eine Störung beim BSH vor, hilft nur Abwarten. Bis dahin die Monatstafel unter „Gezeiten“ einfügen.";
   else if (b1 || b2) rat = "Das BSH antwortet, PEGELONLINE nicht. Die Fenster lassen sich berechnen, nur der Live-Pegel fehlt.";
+  else if (m1) rat = "Der Server des BSH lässt den Abruf aus der App nicht zu. Die App nimmt deshalb den Ersatzweg: Ein Job im GitHub-Repository holt die Daten regelmäßig beim BSH und legt sie dort ab. Die Gezeiten werden jetzt neu geladen.";
+  else if (p1 || p2) rat = "Das Gerät hat Netz, aber der Server des BSH antwortet ihm nicht, und auch der Ersatzweg über GitHub liefert nichts. Bis dahin die Monatstafel unter „Gezeiten“ einfügen.";
   else rat = navigator.onLine === false ? "Das Gerät meldet: keine Internetverbindung." : "Kein Abruf kommt durch. Laden andere Seiten, hält etwas auf dem Gerät oder im Netz diese Verbindungen auf – zur Probe WLAN gegen Mobilfunk tauschen und VPN, Inhaltsblocker oder iCloud Privat-Relay kurz abschalten.";
   const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   show(false);
   box.innerHTML += '<div class="msg info">' + esc(rat) + '</div><p class="hint">Geprüft am ' + fmtDM(today()) + " um " + hhmm(nowMs()) + " Uhr · Tidenfenster " + VERSION + " · " + (standalone ? "als App gestartet" : "im Browser geöffnet") + " · Gerät meldet „" + (navigator.onLine === false ? "offline" : "online") + "“</p>";
   netBusy = false;
-  if (b1 || b2) loadBsh(spot.gauge, true);
+  if (b1 || b2 || m1) loadBsh(spot.gauge, true);
 }
 function exportData() {
   const data = {app:"Tidenfenster", v:2, at:new Date().toISOString(), state:{boat:S.boat, spots:S.spots, cur:S.cur, theme:S.theme}, tides:T, surge:SG};
