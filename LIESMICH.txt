@@ -1,0 +1,7 @@
+Gezeitenvorausberechnungen und Wasserstandsvorhersagen für die App Tidenfenster.
+
+Quelle: Bundesamt für Seeschifffahrt und Hydrographie (BSH), Water Level Forecast API
+https://gdi.bsh.de/ldproxy/rest/services/WaterLevelForecast
+Lizenz: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/legalcode.de
+
+Die Daten sind verdichtet: je Pegel die Hoch- und Niedrigwasser mit vorausberechneter und vorhergesagter Höhe sowie die daraus abgeleitete Kurvenform. Diese Datei und bsh.json werden von einem Job automatisch überschrieben. Keine Gewähr.
